@@ -1,0 +1,54 @@
+# PricePulse — full stack in one command: docker compose up
+# Profile "pg" adds a PostgreSQL server (switch with `npm run db:pg` inside the
+# app container or set DATABASE_PROVIDER). SQLite is used by default.
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: file:/app/prisma/data/prod.db
+      SEED_ON_STARTUP: "true"
+    volumes:
+      - app-db:/app/prisma/data
+    command: >
+      sh -c "mkdir -p /app/prisma/data &&
+             npx prisma db push &&
+             npx tsx prisma/seed.ts &&
+             npx next start -p 3000 -H 0.0.0.0"
+    depends_on:
+      - worker
+    restart: unless-stopped
+
+  # Dedicated background worker: independent process, same image.
+  worker:
+    build: .
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: file:/app/prisma/data/prod.db
+      SEED_ON_STARTUP: "false"
+    volumes:
+      - app-db:/app/prisma/data
+    command: sh -c "sleep 5 && npx prisma db push && npx tsx src/worker/index.ts"
+    restart: unless-stopped
+
+  # Optional PostgreSQL (docker compose --profile pg up)
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["pg"]
+    environment:
+      POSTGRES_USER: pricepulse
+      POSTGRES_PASSWORD: pricepulse
+      POSTGRES_DB: pricepulse
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  app-db:
+  pg-data:

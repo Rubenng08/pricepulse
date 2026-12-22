@@ -1,0 +1,244 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------------------------------- */
+/* PricePulse design system            */
+/* ---------------------------------- */
+
+:root {
+  --bg: #0a0b10;
+  --accent: #6366f1;
+}
+
+body {
+  background: var(--bg);
+  color: #e6e8ef;
+}
+
+/* Ambient background: radial glows + dot grid + aurora blob */
+.pp-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 500px at 12% -8%, rgba(99, 102, 241, 0.13), transparent 60%),
+    radial-gradient(800px 480px at 95% 0%, rgba(139, 92, 246, 0.09), transparent 60%),
+    radial-gradient(700px 600px at 50% 110%, rgba(16, 185, 129, 0.05), transparent 60%),
+    var(--bg);
+}
+.pp-ambient::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 30%, transparent 75%);
+}
+.pp-aurora {
+  position: absolute;
+  width: 620px;
+  height: 620px;
+  border-radius: 9999px;
+  filter: blur(110px);
+  opacity: 0.5;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.35), rgba(139, 92, 246, 0.3), rgba(45, 212, 191, 0.18));
+  animation: pp-aurora-drift 26s ease-in-out infinite alternate;
+  top: -220px;
+  left: 55%;
+}
+@keyframes pp-aurora-drift {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-180px, 120px) scale(1.12); }
+  100% { transform: translate(120px, 60px) scale(0.94); }
+}
+
+/* Glass panel */
+.pp-glass {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 8px 30px rgb(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.pp-glass-hover {
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.pp-glass-hover:hover {
+  transform: translateY(-2px);
+  border-color: rgba(99, 102, 241, 0.45);
+  box-shadow: 0 8px 30px rgb(0, 0, 0, 0.35), 0 0 24px rgba(99, 102, 241, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Entrance animations */
+@keyframes pp-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.pp-anim {
+  opacity: 0;
+  animation: pp-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes pp-slide-in {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.pp-slide {
+  opacity: 0;
+  animation: pp-slide-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes pp-scale-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+.pp-pop {
+  animation: pp-scale-in 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Status pulse rings */
+@keyframes pp-pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.5); }
+  70% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+@keyframes pp-pulse-ring-warn {
+  0% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.5); }
+  70% { box-shadow: 0 0 0 6px rgba(234, 179, 8, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0); }
+}
+@keyframes pp-pulse-ring-bad {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+  70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+.pp-dot-ok { animation: pp-pulse-ring 2.2s ease-out infinite; }
+.pp-dot-warn { animation: pp-pulse-ring-warn 2.2s ease-out infinite; }
+.pp-dot-bad { animation: pp-pulse-ring-bad 1.4s ease-out infinite; }
+
+/* Live dot in navbar */
+@keyframes pp-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+.pp-live { animation: pp-blink 1.8s ease-in-out infinite; }
+
+/* Logo glow */
+@keyframes pp-glow {
+  0%, 100% { filter: drop-shadow(0 0 4px rgba(99, 102, 241, 0.55)); }
+  50% { filter: drop-shadow(0 0 12px rgba(139, 92, 246, 0.85)); }
+}
+.pp-logo-glow { animation: pp-glow 3s ease-in-out infinite; }
+
+/* Skeleton shimmer */
+@keyframes pp-shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.pp-skeleton {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 25%, rgba(255, 255, 255, 0.09) 50%, rgba(255, 255, 255, 0.04) 75%);
+  background-size: 800px 100%;
+  animation: pp-shimmer 1.6s linear infinite;
+  border-radius: 0.5rem;
+}
+
+/* Sparkline dash draw */
+@keyframes pp-dash-draw {
+  from { stroke-dashoffset: var(--dash-len, 300); }
+  to { stroke-dashoffset: 0; }
+}
+.pp-draw {
+  stroke-dasharray: var(--dash-len, 300);
+  animation: pp-dash-draw 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Slow spin for loading */
+@keyframes pp-spin { to { transform: rotate(360deg); } }
+.pp-spin-slow { animation: pp-spin 1.2s linear infinite; }
+
+/* Tab underline animation */
+@keyframes pp-tab-in {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.pp-tab-underline {
+  transform-origin: left;
+  animation: pp-tab-in 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Button micro-interaction */
+.pp-btn {
+  transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+.pp-btn:active {
+  transform: scale(0.97);
+}
+.pp-btn-primary {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.3);
+}
+.pp-btn-primary:hover {
+  box-shadow: 0 4px 22px rgba(99, 102, 241, 0.5);
+  filter: brightness(1.1);
+}
+
+/* Row hover accent bar */
+.pp-row {
+  position: relative;
+  transition: background 0.2s ease;
+}
+.pp-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(180deg, #6366f1, #8b5cf6);
+  transform: scaleY(0);
+  transition: transform 0.2s ease;
+}
+.pp-row:hover::before {
+  transform: scaleY(1);
+}
+.pp-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #323a4d #101218;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #323a4d;
+  border-radius: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: #101218;
+}
+
+input,
+select,
+textarea {
+  color-scheme: dark;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .pp-anim,
+  .pp-slide {
+    opacity: 1 !important;
+  }
+}

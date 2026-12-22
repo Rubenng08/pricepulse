@@ -1,0 +1,153 @@
+// PricePulse — Prisma schema
+// Default: SQLite (zero-friction local dev). For PostgreSQL run
+// `npm run db:pg` (rewrites the provider via scripts/use-postgres.mjs) and set
+// DATABASE_URL. See README. Every model is 100% PostgreSQL-compatible.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite" // switch to "postgresql" with `npm run db:pg`
+  url      = env("DATABASE_URL")
+}
+
+enum MonitorType {
+  PRICE
+  STOCK
+  CONTENT
+}
+
+enum MonitorStatus {
+  OK
+  ALERT
+  ERROR
+  PAUSED
+  PENDING
+}
+
+enum AlertRuleType {
+  PRICE_BELOW
+  PRICE_ABOVE
+  PRICE_DROP_PERCENT
+  IN_STOCK
+  OUT_OF_STOCK
+  CONTENT_CHANGED
+  HTTP_ERROR
+}
+
+enum NotificationChannel {
+  TELEGRAM
+  DISCORD
+  EMAIL
+  MOCK
+}
+
+enum NotificationState {
+  SENT
+  SIMULATED
+  FAILED
+}
+
+enum CheckState {
+  SUCCESS
+  FAILED
+}
+
+model Monitor {
+  id            String       @id @default(cuid())
+  name          String
+  url           String
+  type          MonitorType
+  /// CSS selector (HTML) or dot-notation path (JSON). Optional for CONTENT/STOCK full-body.
+  selector      String?
+  intervalMin   Int          @default(15) // minutes between checks
+  isPaused      Boolean      @default(false)
+  status        MonitorStatus @default(PENDING)
+  lastCheckedAt DateTime?
+  lastValue     Float?       // last extracted price (PRICE monitors)
+  lastStockState Boolean?    // last stock boolean (STOCK monitors)
+  lastHash      String?      // last SHA-256 (CONTENT monitors)
+  lastHttpCode  Int?
+  lockedAt      DateTime?    // worker concurrency lock
+  alertRule     AlertRule?
+  checkResults  CheckResult[]
+  alertEvents   AlertEvent[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([isPaused, lastCheckedAt])
+}
+
+model AlertRule {
+  id               String        @id @default(cuid())
+  monitorId        String        @unique
+  monitor          Monitor       @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+  type             AlertRuleType
+  threshold        Float?        // PRICE_BELOW / PRICE_ABOVE threshold
+  dropPercent      Float?        // PRICE_DROP_PERCENT (%)
+  stockKeyword     String?       // keyword indicating availability ("Comprar")
+  cooldownMinutes  Int           @default(60)
+  channels         String        @default("[]") // JSON array: ["TELEGRAM","DISCORD"]
+  lastAlertAt      DateTime?
+  lastAlertState   String?       // last deduplicated state key
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  alertEvents      AlertEvent[]
+}
+
+model CheckResult {
+  id             String     @id @default(cuid())
+  monitorId      String
+  monitor        Monitor    @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+  state          CheckState
+  value          Float?     // extracted price
+  inStock        Boolean?   // stock detection result
+  hash           String?    // content SHA-256
+  httpCode       Int?
+  responseTimeMs Int?
+  error          String?
+  extracted      String?    // raw extracted value (truncated)
+  createdAt      DateTime   @default(now())
+
+  @@index([monitorId, createdAt])
+}
+
+model AlertEvent {
+  id          String    @id @default(cuid())
+  monitorId   String
+  monitor     Monitor   @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+  ruleId      String?
+  rule        AlertRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  ruleType    AlertRuleType
+  message     String
+  oldValue    Float?
+  newValue    Float?
+  changePct   Float?
+  createdAt   DateTime  @default(now())
+  notifications NotificationLog[]
+}
+
+model NotificationLog {
+  id          String             @id @default(cuid())
+  alertEventId String?
+  alertEvent  AlertEvent?        @relation(fields: [alertEventId], references: [id], onDelete: SetNull)
+  channel     NotificationChannel
+  state       NotificationState
+  recipient   String?            // chat id / webhook host / email
+  payload     String             // rendered message body
+  error       String?
+  createdAt   DateTime           @default(now())
+
+  @@index([channel, createdAt])
+}
+
+model WebhookTarget {
+  id        String   @id @default(cuid())
+  channel   NotificationChannel
+  label     String
+  enabled   Boolean  @default(false)
+  config    String   @default("{}") // JSON: token/chatId/url/emailTo
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
